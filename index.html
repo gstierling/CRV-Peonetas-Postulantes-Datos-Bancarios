@@ -24,6 +24,7 @@
   .input,.select-btn{width:100%;min-height:60px;border:2px solid var(--line);border-radius:14px;background:#fbfdfe;
     font-family:inherit;font-size:20px;font-weight:700;color:var(--ink);padding:14px 16px;outline:none;transition:.15s}
   .input:focus,.input.active,.select-btn.open{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-soft)}
+  textarea.input{resize:vertical;min-height:140px;line-height:1.4;font-size:19px;font-weight:600}
   .input.fake{display:flex;align-items:center;cursor:pointer;user-select:none}
   .input.fake .ph{color:#a9b5c2;font-weight:600}
   .input.invalid{border-color:var(--err);box-shadow:0 0 0 4px #ffe4ea}
@@ -104,6 +105,12 @@
       <label>Número de cuenta</label>
       <div class="input fake" id="cuenta" data-kp="num" data-max="20"><span class="ph">Solo números</span></div>
       <div class="hint" id="h-cuenta"></div>
+    </div>
+
+    <div class="field">
+      <label for="opinion">¿Qué le pareció y qué opinión tiene de su jornada de prueba?</label>
+      <textarea class="input" id="opinion" rows="5" placeholder="Escriba aquí su opinión"></textarea>
+      <div class="hint" id="h-opinion"></div>
     </div>
 
     <button class="btn" type="submit" id="enviar">Enviar datos</button>
@@ -234,6 +241,7 @@ document.addEventListener('click',e=>{
   if(activeKp && !e.target.closest('.kp-wrap') && !e.target.closest('.input.fake')) closeKp();
 });
 document.getElementById('nombre').addEventListener('focus',closeKp);
+document.getElementById('opinion').addEventListener('focus',closeKp);
 
 /* ---------- Envío ---------- */
 function setErr(id,msg){
@@ -258,14 +266,17 @@ document.getElementById('form').addEventListener('submit',async e=>{
   if(!vals.banco){ setErr('banco','Selecciona un banco'); ok=false; }
   if(!vals.tipo){ setErr('tipo','Selecciona el tipo de cuenta'); ok=false; }
   if(vals.cuenta.length<4){ setErr('cuenta','Ingresa el número de cuenta'); ok=false; }
+  const opinion=document.getElementById('opinion').value.trim();
+  if(opinion.length<3){ setErr('opinion','Cuéntenos su opinión sobre la jornada de prueba'); ok=false; } else document.getElementById('h-opinion').textContent='';
   if(!ok) return;
 
   const btn=document.getElementById('enviar'); btn.disabled=true; btn.textContent='Enviando…';
-  const data={ nombre, rut:fmtRut(vals.rut), banco:vals.banco, tipo:vals.tipo, cuenta:vals.cuenta };
+  const data={ nombre, rut:fmtRut(vals.rut), banco:vals.banco, tipo:vals.tipo, cuenta:vals.cuenta, opinion };
   try{
     await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)});
     modal(true,'¡Datos enviados!','Gracias, registramos tus datos para la transferencia.');
     document.getElementById('nombre').value='';
+    document.getElementById('opinion').value='';
     ['rut','cuenta'].forEach(k=>{vals[k]='';render(k);});
     document.querySelectorAll('.select').forEach(s=>{
       vals[s.id]=''; s.querySelector('.select-btn').innerHTML=`<span class="ph">${s.dataset.ph}</span>`;
