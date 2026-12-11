@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Datos bancarios · Peoneta</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f8fb; --card:#ffffff; --ink:#1e2a3a; --muted:#6b7a8c;
+    --line:#dde6ee; --accent:#0ea5a4; --accent-soft:#e0f5f4;
+    --orange:#f97316; --orange-soft:#fff1e6; --err:#e11d48; --ok:#16a34a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%;background:var(--bg);font-family:'Nunito',sans-serif;color:var(--ink)}
+  body{display:flex;flex-direction:column;min-height:100dvh}
+  header{background:linear-gradient(135deg,#e0f5f4 0%,#fff1e6 100%);padding:28px 20px 22px;text-align:center;border-bottom:1px solid var(--line)}
+  header h1{font-size:clamp(28px,8vw,40px);font-weight:900;letter-spacing:-.5px}
+  header .sub{margin-top:8px;font-size:clamp(18px,5vw,22px);font-weight:800;color:var(--accent)}
+  main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:20px 16px 40px}
+  .card{background:var(--card);border-radius:22px;padding:22px 18px;box-shadow:0 6px 24px rgba(30,42,58,.07);border:1px solid var(--line)}
+  .field{margin-bottom:20px}
+  label{display:block;font-weight:800;font-size:18px;margin-bottom:8px}
+  .input,.select-btn{width:100%;min-height:60px;border:2px solid var(--line);border-radius:14px;background:#fbfdfe;
+    font-family:inherit;font-size:20px;font-weight:700;color:var(--ink);padding:14px 16px;outline:none;transition:.15s}
+  .input:focus,.input.active,.select-btn.open{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-soft)}
+  .input.fake{display:flex;align-items:center;cursor:pointer;user-select:none}
+  .input.fake .ph{color:#a9b5c2;font-weight:600}
+  .input.invalid{border-color:var(--err);box-shadow:0 0 0 4px #ffe4ea}
+  .hint{font-size:14px;color:var(--muted);margin-top:6px;font-weight:600;min-height:18px}
+  .hint.err{color:var(--err)} .hint.ok{color:var(--ok)}
+  /* custom select */
+  .select{position:relative}
+  .select-btn{display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left}
+  .select-btn .ph{color:#a9b5c2;font-weight:600}
+  .select-btn::after{content:'';width:12px;height:12px;border-right:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(45deg) translateY(-4px);transition:.2s;flex-shrink:0;margin-left:10px}
+  .select-btn.open::after{transform:rotate(-135deg) translateY(-2px)}
+  .options{display:none;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);background:#fff;border:2px solid var(--accent);
+    border-radius:14px;max-height:320px;overflow-y:auto;box-shadow:0 12px 30px rgba(30,42,58,.15)}
+  .options.show{display:block}
+  .opt{padding:16px;font-size:19px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--line)}
+  .opt:last-child{border-bottom:none}
+  .opt:hover,.opt.sel{background:var(--accent-soft);color:#0b7f7e}
+  .btn{width:100%;min-height:64px;border:none;border-radius:16px;font-family:inherit;font-size:22px;font-weight:900;cursor:pointer;
+    background:var(--orange);color:#fff;box-shadow:0 6px 18px rgba(249,115,22,.3);margin-top:6px}
+  .btn:active{transform:scale(.98)} .btn:disabled{opacity:.6}
+  /* keypad */
+  .kp-wrap{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line);
+    box-shadow:0 -8px 30px rgba(30,42,58,.12);padding:12px 12px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);transition:.22s}
+  .kp-wrap.show{transform:translateY(0)}
+  .kp-top{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:0 auto 10px;font-weight:800;color:var(--muted);font-size:16px}
+  .kp-top button{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:900;font-size:17px}
+  .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:520px;margin:0 auto}
+  .kp button{min-height:62px;border:none;border-radius:14px;background:#f1f5f9;font-family:inherit;font-size:28px;font-weight:800;color:var(--ink)}
+  .kp button:active{background:var(--accent-soft)}
+  .kp .del{background:var(--orange-soft);color:var(--orange)}
+  .kp .k{color:var(--accent)} .kp .k:disabled{opacity:.25}
+  body.kp-open main{padding-bottom:330px}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(30,42,58,.4);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal.show{display:flex}
+  .modal .box{background:#fff;border-radius:22px;padding:30px 22px;text-align:center;max-width:420px;width:100%}
+  .modal .ic{font-size:56px}
+  .modal h2{font-size:26px;font-weight:900;margin:8px 0}
+  .modal p{color:var(--muted);font-weight:600;font-size:17px;margin-bottom:18px}
+  footer{text-align:center;color:var(--muted);font-size:14px;font-weight:700;padding:0 0 20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Datos bancarios</h1>
+  <p class="sub">Transferencia jornada de prueba peoneta</p>
+</header>
+
+<main>
+  <form class="card" id="form" autocomplete="off" novalidate>
+    <div class="field">
+      <label for="nombre">Nombre y apellidos</label>
+      <input class="input" id="nombre" type="text" placeholder="Ej: Juan Pérez Soto">
+      <div class="hint" id="h-nombre"></div>
+    </div>
+
+    <div class="field">
+      <label>RUT</label>
+      <div class="input fake" id="rut" data-kp="rut" data-max="9"><span class="ph">12.345.678-9</span></div>
+      <div class="hint" id="h-rut"></div>
+    </div>
+
+    <div class="field">
+      <label>Banco</label>
+      <div class="select" id="banco" data-ph="Selecciona tu banco"
+        data-opts="Banco de Chile|BancoEstado|Banco Santander|BCI|Scotiabank|Itaú|Banco BICE|Banco Security|Banco Falabella|Banco Ripley|Banco Consorcio|Banco Internacional|Coopeuch|Tenpo|Mercado Pago|MACH|Prepago Los Héroes|Otro"></div>
+      <div class="hint" id="h-banco"></div>
+    </div>
+
+    <div class="field">
+      <label>Tipo de cuenta</label>
+      <div class="select" id="tipo" data-ph="Selecciona el tipo"
+        data-opts="Cuenta Corriente|Cuenta Vista|CuentaRUT|Cuenta de Ahorro|Cuenta Digital / Prepago"></div>
+      <div class="hint" id="h-tipo"></div>
+    </div>
+
+    <div class="field">
+      <label>Número de cuenta</label>
+      <div class="input fake" id="cuenta" data-kp="num" data-max="20"><span class="ph">Solo números</span></div>
+      <div class="hint" id="h-cuenta"></div>
+    </div>
+
+    <button class="btn" type="submit" id="enviar">Enviar datos</button>
+  </form>
+</main>
+<footer>CicloRecreoVía</footer>
+
+<!-- Teclado numérico propio -->
+<div class="kp-wrap" id="kpWrap">
+  <div class="kp-top"><span id="kpTitle">RUT</span><button type="button" id="kpOk">Listo</button></div>
+  <div class="kp" id="kp">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" class="k" id="kpK">K</button><button type="button">0</button><button type="button" class="del">⌫</button>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="ic" id="mIc">✅</div>
+    <h2 id="mT">¡Datos enviados!</h2>
+    <p id="mP">Gracias, registramos tus datos para la transferencia.</p>
+    <button class="btn" type="button" id="mOk">Aceptar</button>
+  </div>
+</div>
+
+<script>
+// ⚠️ Pega aquí la URL de implementación del Apps Script (termina en /exec)
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzfUb2-aSTwUYT-2i9gxDw2WGUtw87Z93p4YdWYK1hq0GyqfqoilpGL0eenHNhX5yM29A/exec';
+
+const vals = { rut:'', cuenta:'', banco:'', tipo:'' };
+let activeKp = null;
+
+/* ---------- RUT ---------- */
+function dvRut(cuerpo){
+  let s=0,m=2;
+  for(let i=cuerpo.length-1;i>=0;i--){ s+=parseInt(cuerpo[i])*m; m=m===7?2:m+1; }
+  const r=11-(s%11);
+  return r===11?'0':r===10?'K':String(r);
+}
+function fmtRut(raw){
+  if(!raw) return '';
+  if(raw.length<2) return raw;
+  const c=raw.slice(0,-1), d=raw.slice(-1);
+  return c.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d;
+}
+function rutValido(raw){
+  if(raw.length<8) return false;
+  const c=raw.slice(0,-1), d=raw.slice(-1);
+  return /^\d+$/.test(c) && dvRut(c)===d;
+}
+
+/* ---------- Teclado propio ---------- */
+const kpWrap=document.getElementById('kpWrap'), kpK=document.getElementById('kpK');
+function render(id){
+  const el=document.getElementById(id), v=vals[id];
+  const txt = id==='rut'? fmtRut(v) : v;
+  el.innerHTML = txt ? txt : `<span class="ph">${id==='rut'?'12.345.678-9':'Solo números'}</span>`;
+  if(id==='rut'){
+    const h=document.getElementById('h-rut');
+    if(v.length>=8){
+      const ok=rutValido(v);
+      h.textContent= ok?'RUT válido ✓':'RUT inválido, revisa el dígito verificador';
+      h.className='hint '+(ok?'ok':'err');
+      el.classList.toggle('invalid',!ok);
+    } else { h.textContent=''; h.className='hint'; el.classList.remove('invalid'); }
+  }
+}
+function openKp(id){
+  closeSelects();
+  document.activeElement && document.activeElement.blur();
+  document.querySelectorAll('.input.fake').forEach(e=>e.classList.remove('active'));
+  activeKp=id;
+  const el=document.getElementById(id);
+  el.classList.add('active');
+  document.getElementById('kpTitle').textContent = id==='rut'?'RUT':'Número de cuenta';
+  updK();
+  kpWrap.classList.add('show'); document.body.classList.add('kp-open');
+  setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),50);
+}
+function closeKp(){
+  kpWrap.classList.remove('show'); document.body.classList.remove('kp-open');
+  document.querySelectorAll('.input.fake').forEach(e=>e.classList.remove('active'));
+  activeKp=null;
+}
+function updK(){
+  // K solo en RUT y solo como último carácter (dígito verificador)
+  kpK.style.visibility = activeKp==='rut'?'visible':'hidden';
+  kpK.disabled = !(activeKp==='rut' && vals.rut.length>=7 && !vals.rut.endsWith('K'));
+}
+document.querySelectorAll('.input.fake').forEach(el=>el.addEventListener('click',()=>openKp(el.id)));
+document.getElementById('kp').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!activeKp) return;
+  const id=activeKp, max=+document.getElementById(id).dataset.max, k=b.textContent;
+  if(b.classList.contains('del')) vals[id]=vals[id].slice(0,-1);
+  else if(vals[id].length<max && !vals[id].endsWith('K')) vals[id]+=k;
+  render(id); updK();
+  if(id==='cuenta'){ document.getElementById('h-cuenta').textContent=''; document.getElementById('cuenta').classList.remove('invalid'); }
+});
+document.getElementById('kpOk').onclick=closeKp;
+
+/* ---------- Selects con estilo propio ---------- */
+function closeSelects(){
+  document.querySelectorAll('.options').forEach(o=>o.classList.remove('show'));
+  document.querySelectorAll('.select-btn').forEach(b=>b.classList.remove('open'));
+}
+document.querySelectorAll('.select').forEach(s=>{
+  const id=s.id, ph=s.dataset.ph, opts=s.dataset.opts.split('|');
+  s.innerHTML=`<div class="select-btn"><span class="ph">${ph}</span></div><div class="options">${opts.map(o=>`<div class="opt">${o}</div>`).join('')}</div>`;
+  const btn=s.querySelector('.select-btn'), list=s.querySelector('.options');
+  btn.onclick=e=>{
+    e.stopPropagation(); closeKp();
+    const was=list.classList.contains('show'); closeSelects();
+    if(!was){ list.classList.add('show'); btn.classList.add('open'); }
+  };
+  list.querySelectorAll('.opt').forEach(o=>o.onclick=e=>{
+    e.stopPropagation();
+    vals[id]=o.textContent;
+    btn.innerHTML=o.textContent;
+    list.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel')); o.classList.add('sel');
+    btn.classList.remove('invalid'); document.getElementById('h-'+id).textContent='';
+    closeSelects();
+  });
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.select')) closeSelects();
+  if(activeKp && !e.target.closest('.kp-wrap') && !e.target.closest('.input.fake')) closeKp();
+});
+document.getElementById('nombre').addEventListener('focus',closeKp);
+
+/* ---------- Envío ---------- */
+function setErr(id,msg){
+  const h=document.getElementById('h-'+id); h.textContent=msg; h.className='hint err';
+  const el=document.getElementById(id);
+  (el.querySelector('.select-btn')||el).classList.add('invalid');
+}
+function modal(ok,t,p){
+  document.getElementById('mIc').textContent=ok?'✅':'⚠️';
+  document.getElementById('mT').textContent=t; document.getElementById('mP').textContent=p;
+  document.getElementById('modal').classList.add('show');
+}
+document.getElementById('mOk').onclick=()=>document.getElementById('modal').classList.remove('show');
+
+document.getElementById('form').addEventListener('submit',async e=>{
+  e.preventDefault(); closeKp();
+  document.querySelectorAll('.invalid').forEach(x=>x.classList.remove('invalid'));
+  const nombre=document.getElementById('nombre').value.trim().replace(/\s+/g,' ');
+  let ok=true;
+  if(nombre.split(' ').length<2){ setErr('nombre','Ingresa nombre y apellidos'); ok=false; } else document.getElementById('h-nombre').textContent='';
+  if(!rutValido(vals.rut)){ setErr('rut','Ingresa un RUT válido'); ok=false; }
+  if(!vals.banco){ setErr('banco','Selecciona un banco'); ok=false; }
+  if(!vals.tipo){ setErr('tipo','Selecciona el tipo de cuenta'); ok=false; }
+  if(vals.cuenta.length<4){ setErr('cuenta','Ingresa el número de cuenta'); ok=false; }
+  if(!ok) return;
+
+  const btn=document.getElementById('enviar'); btn.disabled=true; btn.textContent='Enviando…';
+  const data={ nombre, rut:fmtRut(vals.rut), banco:vals.banco, tipo:vals.tipo, cuenta:vals.cuenta };
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)});
+    modal(true,'¡Datos enviados!','Gracias, registramos tus datos para la transferencia.');
+    document.getElementById('nombre').value='';
+    ['rut','cuenta'].forEach(k=>{vals[k]='';render(k);});
+    document.querySelectorAll('.select').forEach(s=>{
+      vals[s.id]=''; s.querySelector('.select-btn').innerHTML=`<span class="ph">${s.dataset.ph}</span>`;
+      s.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+    });
+  }catch(err){
+    modal(false,'No se pudo enviar','Revisa tu conexión e inténtalo de nuevo.');
+  }
+  btn.disabled=false; btn.textContent='Enviar datos';
+});
+</script>
+</body>
+</html>
